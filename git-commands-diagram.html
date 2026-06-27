@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git Commands — A Practical Visual Guide</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5f6b7a;
+      --paper: #f6f4ee;
+      --card: #fffefb;
+      --line: #cbd1d8;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --green: #16845b;
+      --green-soft: #e7f6ef;
+      --orange: #d65a1f;
+      --orange-soft: #fff0e8;
+      --purple: #7c3aed;
+      --purple-soft: #f2ebff;
+      --red: #c9333e;
+      --red-soft: #fdecef;
+      --yellow: #a66b00;
+      --yellow-soft: #fff7d6;
+      --shadow: 0 10px 30px rgba(23, 32, 51, .08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, #e8efff 0, transparent 28rem),
+        radial-gradient(circle at 95% 20%, #f4eaff 0, transparent 24rem),
+        var(--paper);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { max-width: 1440px; margin: auto; padding: 52px 28px 80px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: clamp(38px, 6vw, 76px); line-height: .98; letter-spacing: -.055em; margin-bottom: 18px; }
+    h2 { font-size: 28px; letter-spacing: -.025em; margin-bottom: 8px; }
+    h3 { font-size: 17px; margin-bottom: 8px; }
+    code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      background: rgba(23, 32, 51, .07);
+      padding: .12em .38em;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .eyebrow { color: var(--blue); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 12px; }
+    .lead { max-width: 760px; font-size: 19px; color: var(--muted); }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 48px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.65); font-weight: 700; font-size: 12px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+    .section { margin-top: 64px; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 24px; border-bottom: 2px solid var(--ink); padding-bottom: 12px; }
+    .section-head p { color: var(--muted); margin: 0; max-width: 600px; }
+
+    /* Main mental model */
+    .model {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 38px;
+      align-items: stretch;
+    }
+    .zone { position: relative; padding: 24px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); border-top: 6px solid var(--c); min-height: 310px; }
+    .zone:not(:last-child)::after { content: "→"; position: absolute; z-index: 2; right: -31px; top: 44%; font-size: 30px; font-weight: 900; color: var(--muted); }
+    .zone-icon { font-size: 30px; }
+    .zone p { color: var(--muted); }
+    .command { display: block; margin: 9px 0; padding: 10px 11px; border-radius: 8px; background: color-mix(in srgb, var(--c) 10%, white); border-left: 3px solid var(--c); }
+    .command code { display: block; width: fit-content; margin-bottom: 3px; color: var(--c); font-weight: 800; background: transparent; padding: 0; }
+    .command small { color: var(--muted); }
+    .loop { margin-top: 26px; padding: 15px 18px; border: 2px dashed var(--blue); border-radius: 12px; text-align: center; font-weight: 800; color: var(--blue); background: var(--blue-soft); }
+
+    /* Story workflow */
+    .story { display: grid; grid-template-columns: 62px 1fr; gap: 0 18px; max-width: 1050px; margin: auto; }
+    .step-marker { position: relative; display: flex; justify-content: center; }
+    .step-marker::after { content: ""; position: absolute; top: 45px; bottom: -18px; width: 3px; background: var(--line); }
+    .story > .step-marker:last-of-type::after { display: none; }
+    .num { z-index: 1; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: white; font-weight: 900; box-shadow: 0 0 0 6px var(--paper); }
+    .story-card { margin-bottom: 22px; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 14px rgba(23,32,51,.04); }
+    .story-card .why { color: var(--muted); margin-bottom: 12px; }
+    .terminal { background: #172033; color: #dce6f3; padding: 13px 15px; border-radius: 8px; font: 13px/1.75 "SFMono-Regular", Consolas, monospace; overflow-x: auto; }
+    .terminal .prompt { color: #77d6aa; user-select: none; }
+    .terminal .note { color: #8fa1b8; }
+
+    /* Branch diagram */
+    .branch-wrap { overflow-x: auto; padding: 10px 0; }
+    .branch-diagram { min-width: 850px; display: grid; grid-template-columns: 90px repeat(5, 1fr); grid-template-rows: repeat(3, 75px); align-items: center; }
+    .lane { font-weight: 900; }
+    .rail { height: 5px; background: var(--c); position: relative; }
+    .rail::before, .rail::after { content:""; position:absolute; width:15px; height:15px; top:-5px; border-radius:50%; background:var(--c); }
+    .rail::before { left: 12%; } .rail::after { right: 12%; }
+    .commit { position: relative; z-index: 2; justify-self: center; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: white; background: var(--c); font: 700 11px monospace; box-shadow: 0 0 0 5px var(--paper); }
+    .merge-label { justify-self: center; padding: 5px 9px; border-radius: 6px; background: var(--green-soft); color: var(--green); font-weight: 800; }
+    .branch-explain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+
+    /* Lookup cards */
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+    .card h3 { padding-bottom: 8px; border-bottom: 3px solid var(--c); }
+    .pair { margin: 11px 0; }
+    .pair code { color: var(--c); font-weight: 800; }
+    .pair span { display: block; color: var(--muted); margin-top: 3px; font-size: 13px; }
+
+    /* Decision and safety */
+    .decision { display: grid; grid-template-columns: 1.1fr 1.7fr; gap: 22px; }
+    .question { padding: 24px; border-radius: 16px; background: var(--ink); color: white; display: grid; place-content: center; text-align: center; font-size: 23px; font-weight: 900; }
+    .answers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .answer { padding: 16px; background: var(--card); border-left: 5px solid var(--c); border-radius: 8px; }
+    .answer b { color: var(--c); }
+    .answer p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .danger { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .danger > div { padding: 16px; border-radius: 10px; }
+    .safe { background: var(--green-soft); border: 1px solid #a9dec8; }
+    .care { background: var(--yellow-soft); border: 1px solid #e8d18a; }
+    .risky { background: var(--red-soft); border: 1px solid #e9abb2; }
+
+    .footer { margin-top: 64px; padding: 22px; text-align: center; color: var(--muted); border-top: 1px solid var(--line); }
+    .kbd { display:inline-block; padding:2px 6px; border:1px solid #aeb7c2; border-bottom-width:2px; border-radius:4px; background:white; font: 12px monospace; color:var(--ink); }
+
+    @media (max-width: 1000px) {
+      .model { grid-template-columns: repeat(2, 1fr); }
+      .zone::after { display: none; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .decision { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 650px) {
+      main { padding: 35px 16px 50px; }
+      .model, .cards, .branch-explain, .danger, .answers { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .story { grid-template-columns: 42px 1fr; gap: 0 10px; }
+      .num { width: 34px; height: 34px; }
+    }
+    @media print {
+      body { background: white; font-size: 11px; }
+      main { max-width: none; padding: 16px; }
+      .section { break-inside: avoid; margin-top: 32px; }
+      .zone, .card, .story-card { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Beginner → Intermediate roadmap</div>
+    <h1>Git commands,<br>as a working system.</h1>
+    <p class="lead">Git is easier when you see where changes move. Follow a real feature from your files to a shared repository, then use the lookup maps for everyday work and recovery.</p>
+    <div class="legend">
+      <span class="pill"><span class="dot" style="--c:var(--orange)"></span> Files on your computer</span>
+      <span class="pill"><span class="dot" style="--c:var(--blue)"></span> Staging &amp; commits</span>
+      <span class="pill"><span class="dot" style="--c:var(--purple)"></span> Branches &amp; history</span>
+      <span class="pill"><span class="dot" style="--c:var(--green)"></span> Team / remote</span>
+      <span class="pill"><span class="dot" style="--c:var(--red)"></span> Undo with care</span>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">01 · Mental model</div><h2>The four places your work lives</h2></div>
+      <p>Most Git commands simply move information between these four places. Ask “where is my change now?” before choosing a command.</p>
+    </div>
+    <div class="model">
+      <article class="zone" style="--c:var(--orange)">
+        <div class="zone-icon">📁</div><h3>Working directory</h3>
+        <p>The files you can see and edit. Changes here are not yet prepared for a commit.</p>
+        <span class="command"><code>git status</code><small>What changed?</small></span>
+        <span class="command"><code>git diff</code><small>Show unstaged edits.</small></span>
+        <span class="command"><code>git restore app.js</code><small>Discard one file’s unstaged edits.</small></span>
+      </article>
+      <article class="zone" style="--c:var(--blue)">
+        <div class="zone-icon">📦</div><h3>Staging area (index)</h3>
+        <p>Your draft for the next snapshot. Stage only changes that belong together.</p>
+        <span class="command"><code>git add app.js</code><small>Stage one file.</small></span>
+        <span class="command"><code>git add -p</code><small>Choose edits interactively.</small></span>
+        <span class="command"><code>git diff --staged</code><small>Review the next commit.</small></span>
+      </article>
+      <article class="zone" style="--c:var(--purple)">
+        <div class="zone-icon">🗃️</div><h3>Local repository</h3>
+        <p>Committed snapshots and branches stored in the hidden <code>.git</code> directory.</p>
+        <span class="command"><code>git commit -m "Add login"</code><small>Save the staged snapshot.</small></span>
+        <span class="command"><code>git log --oneline --graph</code><small>See local history.</small></span>
+        <span class="command"><code>git switch -c feature/login</code><small>Create a branch.</small></span>
+      </article>
+      <article class="zone" style="--c:var(--green)">
+        <div class="zone-icon">☁️</div><h3>Remote repository</h3>
+        <p>A shared copy hosted on GitHub, GitLab, Bitbucket, or another server.</p>
+        <span class="command"><code>git fetch origin</code><small>Download remote history safely.</small></span>
+        <span class="command"><code>git pull --rebase</code><small>Fetch, then replay your work.</small></span>
+        <span class="command"><code>git push -u origin branch</code><small>Publish and track a branch.</small></span>
+      </article>
+    </div>
+    <div class="loop">Daily loop: edit → <code>git status</code> → <code>git diff</code> → <code>git add</code> → <code>git commit</code> → <code>git pull --rebase</code> → <code>git push</code></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">02 · Real-world walkthrough</div><h2>Ship a login-page fix with a team</h2></div>
+      <p>Scenario: issue #42 says the login button is unreadable in dark mode. You will clone the project, make a focused branch, publish it, and merge it.</p>
+    </div>
+    <div class="story">
+      <div class="step-marker" style="--c:var(--green)"><div class="num">1</div></div>
+      <article class="story-card"><h3>Get a working copy (once per project)</h3><p class="why"><code>clone</code> downloads the repository and automatically names its default remote <code>origin</code>.</p><div class="terminal"><span class="prompt">$</span> git clone git@github.com:acme/shop.git<br><span class="prompt">$</span> cd shop<br><span class="prompt">$</span> git remote -v <span class="note"># verify the remote URLs</span></div></article>
+
+      <div class="step-marker" style="--c:var(--purple)"><div class="num">2</div></div>
+      <article class="story-card"><h3>Start from current main, then create a branch</h3><p class="why">A branch isolates the fix. Updating first reduces future merge conflicts.</p><div class="terminal"><span class="prompt">$</span> git switch main<br><span class="prompt">$</span> git pull --ff-only<br><span class="prompt">$</span> git switch -c fix/42-login-contrast</div></article>
+
+      <div class="step-marker" style="--c:var(--orange)"><div class="num">3</div></div>
+      <article class="story-card"><h3>Edit and inspect before staging</h3><p class="why">Run tests, then read the diff. <code>status</code> summarizes; <code>diff</code> shows exact line changes.</p><div class="terminal"><span class="prompt">$</span> npm test<br><span class="prompt">$</span> git status --short<br><span class="prompt">$</span> git diff -- src/Login.css</div></article>
+
+      <div class="step-marker" style="--c:var(--blue)"><div class="num">4</div></div>
+      <article class="story-card"><h3>Stage a coherent change and commit it</h3><p class="why">The commit message states the outcome. Issue references help teammates trace why it changed.</p><div class="terminal"><span class="prompt">$</span> git add src/Login.css tests/login.test.js<br><span class="prompt">$</span> git diff --staged<br><span class="prompt">$</span> git commit -m "Fix login contrast in dark mode (#42)"</div></article>
+
+      <div class="step-marker" style="--c:var(--green)"><div class="num">5</div></div>
+      <article class="story-card"><h3>Sync safely, then publish</h3><p class="why"><code>fetch</code> updates your view of the server. Rebase places your commit after the latest <code>main</code>, giving a clean review.</p><div class="terminal"><span class="prompt">$</span> git fetch origin<br><span class="prompt">$</span> git rebase origin/main<br><span class="prompt">$</span> git push -u origin fix/42-login-contrast</div></article>
+
+      <div class="step-marker" style="--c:var(--purple)"><div class="num">6</div></div>
+      <article class="story-card"><h3>After review and merge, clean up</h3><p class="why">Return to <code>main</code>, update it, then remove the finished local branch. <code>-d</code> refuses if it is not merged.</p><div class="terminal"><span class="prompt">$</span> git switch main<br><span class="prompt">$</span> git pull --ff-only<br><span class="prompt">$</span> git branch -d fix/42-login-contrast<br><span class="prompt">$</span> git fetch --prune <span class="note"># forget deleted remote branches</span></div></article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">03 · Branching</div><h2>Branches are movable labels, not folders</h2></div>
+      <p>Every commit points to a parent. A branch name points to one commit and moves forward as you commit.</p>
+    </div>
+    <div class="branch-wrap">
+      <div class="branch-diagram">
+        <div class="lane">main</div><div class="commit" style="--c:var(--ink)">A</div><div class="rail" style="--c:var(--ink)"></div><div class="commit" style="--c:var(--ink)">B</div><div class="rail" style="--c:var(--ink)"></div><div class="commit" style="--c:var(--green)">M</div>
+        <div class="lane" style="color:var(--purple)">feature</div><div></div><div></div><div class="commit" style="--c:var(--purple)">C</div><div class="rail" style="--c:var(--purple)"></div><div class="commit" style="--c:var(--purple)">D</div>
+        <div></div><div></div><div></div><div class="merge-label">branch from B</div><div></div><div class="merge-label">merge C–D → M</div>
+      </div>
+    </div>
+    <div class="branch-explain">
+      <article class="card" style="--c:var(--purple)"><h3>Create / move</h3><div class="pair"><code>git switch -c feature/cart</code><span>Create and switch.</span></div><div class="pair"><code>git switch main</code><span>Move to an existing branch.</span></div><div class="pair"><code>git branch -vv</code><span>List branches and upstreams.</span></div></article>
+      <article class="card" style="--c:var(--green)"><h3>Combine</h3><div class="pair"><code>git merge feature/cart</code><span>Combine histories; may create a merge commit.</span></div><div class="pair"><code>git rebase main</code><span>Replay your current branch on main.</span></div><div class="pair"><code>git cherry-pick a1b2c3d</code><span>Copy one specific commit here.</span></div></article>
+      <article class="card" style="--c:var(--orange)"><h3>Resolve a conflict</h3><div class="pair"><code>git status</code><span>See conflicted files.</span></div><div class="pair"><code>git add resolved-file</code><span>Mark a file resolved.</span></div><div class="pair"><code>git rebase --continue</code><span>Continue—or use <code>--abort</code> to return.</span></div></article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">04 · Command atlas</div><h2>Look up the job you need to do</h2></div>
+      <p>These commands cover most day-to-day work. Prefer explicit file names over broad operations until you understand the result.</p>
+    </div>
+    <div class="cards">
+      <article class="card" style="--c:var(--orange)"><h3>Start &amp; configure</h3><div class="pair"><code>git init</code><span>Turn the current folder into a repository.</span></div><div class="pair"><code>git clone URL</code><span>Copy an existing repository.</span></div><div class="pair"><code>git config --global user.name "Ada"</code><span>Set commit author name.</span></div><div class="pair"><code>git config --global user.email ada@example.com</code><span>Set commit author email.</span></div></article>
+      <article class="card" style="--c:var(--blue)"><h3>Inspect changes</h3><div class="pair"><code>git status</code><span>Current branch and file states.</span></div><div class="pair"><code>git diff</code><span>Working directory versus staging.</span></div><div class="pair"><code>git diff --staged</code><span>Staging versus last commit.</span></div><div class="pair"><code>git diff main...HEAD</code><span>Everything your branch changed.</span></div></article>
+      <article class="card" style="--c:var(--purple)"><h3>Explore history</h3><div class="pair"><code>git log --oneline --graph --all</code><span>Compact visual history.</span></div><div class="pair"><code>git show a1b2c3d</code><span>Inspect one commit.</span></div><div class="pair"><code>git blame app.js</code><span>Who last changed each line.</span></div><div class="pair"><code>git log -S "oldFunction"</code><span>Find when text was added or removed.</span></div></article>
+      <article class="card" style="--c:var(--green)"><h3>Work with remotes</h3><div class="pair"><code>git remote -v</code><span>List remote names and URLs.</span></div><div class="pair"><code>git fetch origin</code><span>Download; do not alter your files.</span></div><div class="pair"><code>git pull --ff-only</code><span>Update only when no merge is needed.</span></div><div class="pair"><code>git push</code><span>Publish commits to the tracked branch.</span></div></article>
+      <article class="card" style="--c:var(--yellow)"><h3>Pause work</h3><div class="pair"><code>git stash push -m "WIP checkout"</code><span>Shelve tracked edits temporarily.</span></div><div class="pair"><code>git stash list</code><span>List saved work.</span></div><div class="pair"><code>git stash pop</code><span>Restore newest stash and remove it.</span></div><div class="pair"><code>git worktree add ../hotfix main</code><span>Advanced: check out another branch beside this one.</span></div></article>
+      <article class="card" style="--c:var(--red)"><h3>Ignore &amp; remove</h3><div class="pair"><code>.gitignore</code><span>Rules for intentionally untracked files.</span></div><div class="pair"><code>git rm old.txt</code><span>Delete and stage the deletion.</span></div><div class="pair"><code>git mv old.js new.js</code><span>Rename and stage the change.</span></div><div class="pair"><code>git rm --cached .env</code><span>Stop tracking; keep local file. Rotate exposed secrets.</span></div></article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">05 · Undo &amp; recover</div><h2>Choose by what has already happened</h2></div>
+      <p>First run <code>git status</code> and <code>git diff</code>. Shared history should usually be undone with a new commit, not rewritten.</p>
+    </div>
+    <div class="decision">
+      <div class="question">Where is the mistake now?</div>
+      <div class="answers">
+        <div class="answer" style="--c:var(--orange)"><b>Only in a modified file</b><p><code>git restore file</code><br>Discard unstaged edits to that file.</p></div>
+        <div class="answer" style="--c:var(--blue)"><b>Staged, not committed</b><p><code>git restore --staged file</code><br>Unstage it; keep the edits.</p></div>
+        <div class="answer" style="--c:var(--purple)"><b>Committed only locally</b><p><code>git commit --amend</code> for the latest commit, or interactive rebase for older local commits.</p></div>
+        <div class="answer" style="--c:var(--green)"><b>Already pushed/shared</b><p><code>git revert COMMIT</code><br>Create a safe opposite commit.</p></div>
+        <div class="answer" style="--c:var(--yellow)"><b>Commit seems lost</b><p><code>git reflog</code>, find the hash, then <code>git switch -c rescue HASH</code>.</p></div>
+        <div class="answer" style="--c:var(--red)"><b>Merge/rebase went wrong</b><p><code>git merge --abort</code> or <code>git rebase --abort</code> returns to the starting point.</p></div>
+      </div>
+    </div>
+    <div class="danger">
+      <div class="safe"><h3>Generally safe</h3><code>status</code>, <code>diff</code>, <code>log</code>, <code>show</code>, <code>fetch</code>, <code>revert</code></div>
+      <div class="care"><h3>Check first</h3><code>restore</code>, <code>stash pop</code>, <code>commit --amend</code>, <code>rebase</code></div>
+      <div class="risky"><h3>Can destroy work/history</h3><code>reset --hard</code>, <code>clean -fd</code>, <code>push --force</code>. Prefer <code>--force-with-lease</code> when rewriting your own branch is required.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><div class="eyebrow">06 · Habits that scale</div><h2>A small operating checklist</h2></div>
+    </div>
+    <div class="cards">
+      <article class="card" style="--c:var(--blue)"><h3>Before work</h3><p>Switch to the correct base branch, update it, then create a focused branch. Never assume your terminal is in the right repository.</p><code>git status</code></article>
+      <article class="card" style="--c:var(--orange)"><h3>Before commit</h3><p>Run tests. Read both unstaged and staged diffs. Commit one logical change with an outcome-focused message.</p><code>git diff --staged</code></article>
+      <article class="card" style="--c:var(--green)"><h3>Before push</h3><p>Fetch and integrate current remote work. Never commit secrets, generated dependencies, or local environment files.</p><code>git fetch origin</code></article>
+      <article class="card" style="--c:var(--purple)"><h3>When confused</h3><p>Stop typing mutations. Inspect state and history. Git usually retains committed work, and the reflog records recent branch movement.</p><code>git status</code> → <code>git log</code> → <code>git reflog</code></article>
+      <article class="card" style="--c:var(--yellow)"><h3>Commit message pattern</h3><p><strong>Imperative outcome</strong>: “Add password reset email,” “Fix cart total rounding,” or “Remove deprecated endpoint.”</p></article>
+      <article class="card" style="--c:var(--red)"><h3>One rule to remember</h3><p>If other people may have based work on a commit, preserve history with <code>git revert</code>. Coordinate before rewriting shared history.</p></article>
+    </div>
+  </section>
+
+  <footer class="footer">Tip: use <span class="kbd">/</span> or <span class="kbd">⌘ F</span> in your browser to find a command. Print in landscape for a compact reference.</footer>
+</main>
+</body>
+</html>
