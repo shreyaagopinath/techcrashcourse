@@ -4,6 +4,11 @@ import json
 
 expenses = []
 
+def add_expense_logic(amount: float, category: str, note: str = "") -> dict:
+    expense = {"amount": amount, "category": category, "note": note}
+    expenses.append(expense)
+    return expense
+
 def add_expense() -> dict:
 
     try:
