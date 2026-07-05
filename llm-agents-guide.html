@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How LLMs Work: Models, Agents & Skills 🤖</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        header {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+            font-size: 1.8em;
+        }
+        h3 {
+            color: #764ba2;
+            margin: 20px 0 10px 0;
+            font-size: 1.3em;
+        }
+        .concept-box {
+            background: #f5f7fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .lab-box {
+            background: #fffbf0;
+            border-left: 4px solid #f59e0b;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+        .diagram {
+            background: #f9f9f9;
+            border: 2px dashed #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: monospace;
+            text-align: center;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .metric {
+            background: #f0f7ff;
+            padding: 15px;
+            border-radius: 6px;
+            border: 2px solid #667eea;
+        }
+        .metric-label {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+        .metric-value {
+            font-size: 1.5em;
+            color: #333;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 10px 0;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .output {
+            background: #1e1e1e;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 0.85em;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #333;
+        }
+        .output-line {
+            margin: 2px 0;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            border-bottom: 2px solid #ddd;
+        }
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: none;
+            box-shadow: none;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        .comparison-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+        .comparison-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        .comparison-table tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .flow-step {
+            background: #667eea;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 6px;
+            text-align: center;
+            flex: 0 1 150px;
+            font-weight: bold;
+        }
+        .flow-arrow {
+            font-size: 1.5em;
+            color: #667eea;
+        }
+        .success {
+            color: #10b981;
+            background: #ecfdf5;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .error {
+            color: #ef4444;
+            background: #fee2e2;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .info-badge {
+            display: inline-block;
+            background: #3b82f6;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 How LLMs Work: Models, Agents & Skills</h1>
+            <p class="subtitle">Treat LLMs as engineering components • Understand agents and skills • Build with Claude</p>
+        </header>
+
+        <!-- PART A: HOW MODELS WORK -->
+        <div class="section">
+            <h2>Part A: How Models Work</h2>
+
+            <h3>1. Tokens: The Currency of LLMs</h3>
+            <div class="concept-box">
+                <strong>Token:</strong> A chunk of text (word, subword, or punctuation). LLMs don't see words—they see sequences of numbers representing tokens.
+                <ul style="margin-top: 10px; margin-left: 20px;">
+                    <li><code>"Hello"</code> ≈ 1 token</li>
+                    <li><code>"world"</code> ≈ 1 token</li>
+                    <li><code>"!"</code> ≈ 1 token</li>
+                    <li><code>"Hello, world!"</code> ≈ 4 tokens</li>
+                </ul>
+            </div>
+
+            <h3>Input vs Output Tokens</h3>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Input Tokens</div>
+                    <div class="metric-value">Prompt + Context</div>
+                    <p style="font-size: 0.85em; margin-top: 5px; color: #666;">Everything you send to the model</p>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Output Tokens</div>
+                    <div class="metric-value">Generated Text</div>
+                    <p style="font-size: 0.85em; margin-top: 5px; color: #666;">Everything the model generates</p>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Billing</div>
+                    <div class="metric-value">Per Token</div>
+                    <p style="font-size: 0.85em; margin-top: 5px; color: #666;">Input & output cost differently</p>
+                </div>
+            </div>
+
+            <h3>2. Context Window: Your Budget</h3>
+            <div class="concept-box">
+                <strong>Context window:</strong> Total tokens you can feed in (input) + get out (output). Think of it as your working memory.
+                <ul style="margin-top: 10px; margin-left: 20px;">
+                    <li>200K token window = ~150K input + ~50K output (or any split)</li>
+                    <li>Larger context = more expensive</li>
+                    <li>Very large prompts can degrade quality (attention ceiling)</li>
+                </ul>
+            </div>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Context Window</th>
+                        <th>Best For</th>
+                        <th>Speed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Haiku</strong></td>
+                        <td>200K tokens</td>
+                        <td>Fast, simple tasks</td>
+                        <td>⚡⚡⚡ Fastest</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sonnet</strong></td>
+                        <td>200K tokens</td>
+                        <td>Balanced—most tasks</td>
+                        <td>⚡⚡ Medium</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Opus</strong></td>
+                        <td>200K tokens</td>
+                        <td>Hardest reasoning</td>
+                        <td>⚡ Slowest</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>3. Prompt Caching: Save Money & Speed</h3>
+            <div class="concept-box">
+                <strong>Prompt caching:</strong> Store your system prompt, big docs, or stable prefixes once. Reuse them without re-processing.
+                <ul style="margin-top: 10px; margin-left: 20px;">
+                    <li><strong>Cache write:</strong> First call stores the prefix (costs full tokens)</li>
+                    <li><strong>Cache read:</strong> Next 5 min: reuse for 90% cheaper</li>
+                    <li><strong>TTL:</strong> 5 minute minimum; your call sets longer if needed</li>
+                </ul>
+            </div>
+
+            <div class="diagram">
+Call 1: System prompt (5K tokens)
+→ Cache write: 5000 tokens at full price
+<br><br>
+Call 2-N: Same system prompt + new query
+→ Cache read: 5000 @ 90% discount + new tokens @ full
+            </div>
+
+            <h3>4. Inference Controls: Trade Speed for Quality</h3>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Effect</th>
+                        <th>Trade-off</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>temperature</code></td>
+                        <td>0 = deterministic, 1 = random</td>
+                        <td>Lower = predictable; higher = creative</td>
+                    </tr>
+                    <tr>
+                        <td><code>max_tokens</code></td>
+                        <td>Limit output length</td>
+                        <td>Saves cost; may truncate answers</td>
+                    </tr>
+                    <tr>
+                        <td><code>streaming</code></td>
+                        <td>Get tokens as they're generated</td>
+                        <td>Better UX; slightly higher latency</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Lab A: Call the Claude API & Measure Tokens</h3>
+            <div class="lab-box">
+                <h4>🧪 Interactive Lab: Token Counting & Caching</h4>
+                <p style="margin-bottom: 15px;">Get an API key from <code>console.anthropic.com</code>, paste it below, and we'll measure tokens + test caching:</p>
+
+                <input type="password" id="apiKey" placeholder="Paste your Anthropic API key here">
+                <textarea id="userMessage" placeholder="Your test prompt (e.g., 'Explain quantum computing')" style="height: 80px;">Explain quantum computing in 100 words.</textarea>
+
+                <button onclick="runTokenLab()">Run Lab A: Count Tokens & Test Caching</button>
+
+                <div id="labOutput"></div>
+            </div>
+        </div>
+
+        <!-- PART B: AGENTS & SKILLS -->
+        <div class="section">
+            <h2>Part B: Agents & Skills</h2>
+
+            <h3>1. What Is an Agent?</h3>
+            <div class="concept-box">
+                <strong>Agent:</strong> An LLM in a loop with tools, memory, and a goal.
+                <br><br>
+                vs. Single Prompt: <em>prompt → response (done)</em>
+                <br>
+                vs. Agent: <em>goal → decide action → execute → observe → repeat → goal reached</em>
+            </div>
+
+            <h3>The Agent Loop</h3>
+            <div class="flow-diagram">
+                <div class="flow-step">Goal</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">Decide Action</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">Execute Tool</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">Observe Result</div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">Loop?</div>
+            </div>
+
+            <h3>2. Tools & Function Calling</h3>
+            <div class="concept-box">
+                <strong>Tool:</strong> A function the agent can call. Agent chooses which tool, you execute it.
+                <br><br>
+                <strong>Function calling flow:</strong>
+                <ol style="margin-top: 10px; margin-left: 20px;">
+                    <li>You define tool schema (name, params, description)</li>
+                    <li>Agent says "I want to call X with Y params"</li>
+                    <li>You execute the tool</li>
+                    <li>You return the result to the agent</li>
+                    <li>Agent uses result to make next decision</li>
+                </ol>
+            </div>
+
+            <h3>3. Skills: Packaged Reusable Capabilities</h3>
+            <div class="concept-box">
+                <strong>Skill:</strong> A folder containing:
+                <ul style="margin-top: 10px; margin-left: 20px;">
+                    <li><code>instructions.md</code> — What the skill does</li>
+                    <li><code>script.py</code> or <code>script.sh</code> — Implementation</li>
+                    <li><code>knowledge/</code> — Docs, examples, data</li>
+                </ul>
+                Agent loads skills on demand instead of bloating the system prompt.
+            </div>
+
+            <h3>4. How Claude Uses Them</h3>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Claude Code (CLI)</div>
+                    <div class="metric-value">Subagents</div>
+                    <p style="font-size: 0.85em; margin-top: 5px; color: #666;">Spawns isolated Claude instances with their own context</p>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Cowork (Desktop)</div>
+                    <div class="metric-value">Skills + Tools</div>
+                    <p style="font-size: 0.85em; margin-top: 5px; color: #666;">Loads reusable capabilities when relevant</p>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">MCP Tools</div>
+                    <div class="metric-value">Connectors</div>
+                    <p style="font-size: 0.85em; margin-top: 5px; color: #666;">Slack, Gmail, Linear—extend Claude's reach</p>
+                </div>
+            </div>
+
+            <h3>Lab B: Build a Minimal Tool-Using Agent</h3>
+            <div class="lab-box">
+                <h4>🧪 Interactive Lab: Calculator Agent</h4>
+                <p style="margin-bottom: 15px;">A minimal agent with two tools: <code>add</code> and <code>multiply</code>. You decide the action.</p>
+
+                <div class="tabs">
+                    <button class="tab-button active" onclick="switchTab(event, 'agent-sim')">Agent Simulator</button>
+                    <button class="tab-button" onclick="switchTab(event, 'agent-code')">Working Code</button>
+                </div>
+
+                <div id="agent-sim" class="tab-content active">
+                    <p style="margin-bottom: 15px;"><strong>Scenario:</strong> Agent wants to compute: (5 + 3) × 2</p>
+                    <p style="margin-bottom: 15px;">Watch it decide which tools to call:</p>
+
+                    <input type="text" id="agentGoal" placeholder="Enter a goal (e.g., 'Calculate (5 + 3) * 2')" value="Calculate (5 + 3) * 2">
+                    <button onclick="runAgentSimulation()">Run Agent Simulation</button>
+
+                    <div id="agentOutput"></div>
+                </div>
+
+                <div id="agent-code" class="tab-content">
+                    <p><strong>Python code for a tool-using agent:</strong></p>
+                    <pre>import anthropic
+import json
+
+client = anthropic.Anthropic(api_key="sk-...")
+
+# Define our tools
+tools = [
+    {
+        "name": "add",
+        "description": "Add two numbers",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "a": {"type": "number"},
+                "b": {"type": "number"}
+            },
+            "required": ["a", "b"]
+        }
+    },
+    {
+        "name": "multiply",
+        "description": "Multiply two numbers",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "a": {"type": "number"},
+                "b": {"type": "number"}
+            },
+            "required": ["a", "b"]
+        }
+    }
+]
+
+def execute_tool(name, inputs):
+    """Execute a tool and return result"""
+    if name == "add":
+        return inputs["a"] + inputs["b"]
+    elif name == "multiply":
+        return inputs["a"] * inputs["b"]
+    return None
+
+def run_agent(goal):
+    """Run agent loop until goal achieved"""
+    messages = [{"role": "user", "content": goal}]
+
+    while True:
+        # Ask Claude what to do
+        response = client.messages.create(
+            model="claude-opus-4-8",
+            max_tokens=1024,
+            tools=tools,
+            messages=messages
+        )
+
+        print(f"Agent: {response.content}")
+
+        # Check if agent used a tool
+        if response.stop_reason == "tool_use":
+            tool_calls = [b for b in response.content
+                         if b.type == "tool_use"]
+
+            for tool_call in tool_calls:
+                result = execute_tool(tool_call.name, tool_call.input)
+                print(f"  {tool_call.name}{tool_call.input} = {result}")
+
+                # Add agent response + tool result back
+                messages.append({"role": "assistant", "content": response.content})
+                messages.append({
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": tool_call.id,
+                            "content": str(result)
+                        }
+                    ]
+                })
+        else:
+            # Agent is done
+            break
+
+    return response
+
+# Run it
+run_agent("Calculate (5 + 3) * 2")
+</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUMMARY -->
+        <div class="section">
+            <h2>Key Takeaways</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                <div class="concept-box">
+                    <h4 style="color: #667eea; margin-bottom: 10px;">Tokens</h4>
+                    Smallest unit of text cost. Track input vs output separately.
+                </div>
+                <div class="concept-box">
+                    <h4 style="color: #667eea; margin-bottom: 10px;">Context Window</h4>
+                    Your total budget. Larger = more expensive. Be intentional.
+                </div>
+                <div class="concept-box">
+                    <h4 style="color: #667eea; margin-bottom: 10px;">Caching</h4>
+                    Save 90% on repeated prompt prefixes. 5 min minimum.
+                </div>
+                <div class="concept-box">
+                    <h4 style="color: #667eea; margin-bottom: 10px;">Agents</h4>
+                    LLM + tools + loop. Agent decides, you execute, agent observes.
+                </div>
+                <div class="concept-box">
+                    <h4 style="color: #667eea; margin-bottom: 10px;">Tools</h4>
+                    Agent calls them. You execute and return results.
+                </div>
+                <div class="concept-box">
+                    <h4 style="color: #667eea; margin-bottom: 10px;">Skills</h4>
+                    Reusable packages (instructions + code) agents load on demand.
+                </div>
+            </div>
+        </div>
+
+        <!-- DELIVERABLES -->
+        <div class="section" style="background: #f0f7ff; border: 2px solid #667eea;">
+            <h2>Deliverables</h2>
+            <p style="margin-bottom: 15px;">✅ <strong>Written explainer:</strong> Tokens, context, caching (above)</p>
+            <p style="margin-bottom: 15px;">✅ <strong>Lab A:</strong> Call Claude API, measure tokens, test caching (interactive above)</p>
+            <p style="margin-bottom: 15px;">✅ <strong>Lab B:</strong> Minimal tool-using agent (code + simulator above)</p>
+            <p style="margin-bottom: 15px;">📦 <strong>Next:</strong> Create a git branch in your <code>techcrashcourse</code> repo and add this guide.</p>
+        </div>
+    </div>
+
+    <script>
+        // Lab A: Token counting and API calls
+        async function runTokenLab() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const message = document.getElementById('userMessage').value.trim();
+            const output = document.getElementById('labOutput');
+
+            if (!apiKey) {
+                output.innerHTML = '<div class="error">❌ Please enter your API key</div>';
+                return;
+            }
+
+            if (!message) {
+                output.innerHTML = '<div class="error">❌ Please enter a message</div>';
+                return;
+            }
+
+            output.innerHTML = '<div class="output"><div class="output-line">⏳ Running Lab A...</div></div>';
+
+            try {
+                // First call: no cache
+                const start1 = performance.now();
+                const response1 = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01',
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: "claude-opus-4-8",
+                        max_tokens: 200,
+                        system: [
+                            {
+                                type: "text",
+                                text: "You are a helpful assistant. Keep responses concise."
+                            },
+                            {
+                                type: "text",
+                                text: "Big reference doc: " + "Lorem ipsum dolor sit amet ".repeat(50),
+                                cache_control: { type: "ephemeral" }
+                            }
+                        ],
+                        messages: [
+                            { role: "user", content: message }
+                        ]
+                    })
+                });
+                const time1 = performance.now() - start1;
+                const data1 = await response1.json();
+
+                if (!response1.ok) {
+                    throw new Error(data1.error?.message || 'API error');
+                }
+
+                // Second call: should use cache
+                await new Promise(r => setTimeout(r, 500));
+                const start2 = performance.now();
+                const response2 = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: {
+                        'x-api-key': apiKey,
+                        'anthropic-version': '2023-06-01',
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: "claude-opus-4-8",
+                        max_tokens: 200,
+                        system: [
+                            {
+                                type: "text",
+                                text: "You are a helpful assistant. Keep responses concise."
+                            },
+                            {
+                                type: "text",
+                                text: "Big reference doc: " + "Lorem ipsum dolor sit amet ".repeat(50),
+                                cache_control: { type: "ephemeral" }
+                            }
+                        ],
+                        messages: [
+                            { role: "user", content: "Same setup: " + message }
+                        ]
+                    })
+                });
+                const time2 = performance.now() - start2;
+                const data2 = await response2.json();
+
+                if (!response2.ok) {
+                    throw new Error(data2.error?.message || 'API error');
+                }
+
+                const usage1 = data1.usage;
+                const usage2 = data2.usage;
+                const savings = usage1.input_tokens > 0 ?
+                    ((1 - (usage2.cache_read_input_tokens || 0) / usage1.input_tokens) * 100).toFixed(1) : 0;
+
+                let html = `
+                    <div style="margin-top: 20px;">
+                        <h4>📊 Call 1 (No Cache):</h4>
+                        <div class="output">
+                            <div class="output-line">Input tokens: ${usage1.input_tokens}</div>
+                            <div class="output-line">Output tokens: ${usage1.output_tokens}</div>
+                            <div class="output-line">Latency: ${time1.toFixed(0)}ms</div>
+                            <div class="output-line">Cache write: ${usage1.cache_creation_input_tokens || 0} tokens</div>
+                        </div>
+
+                        <h4>📊 Call 2 (With Cache):</h4>
+                        <div class="output">
+                            <div class="output-line">Cache read: ${usage2.cache_read_input_tokens || 0} tokens (90% cheaper!)</div>
+                            <div class="output-line">Input tokens (fresh): ${usage2.input_tokens}</div>
+                            <div class="output-line">Output tokens: ${usage2.output_tokens}</div>
+                            <div class="output-line">Latency: ${time2.toFixed(0)}ms</div>
+                        </div>
+
+                        <div class="success">
+                            ✅ <strong>Savings:</strong> Cache read was ${savings}% cheaper than re-processing input
+                        </div>
+                    </div>
+                `;
+                output.innerHTML = html;
+            } catch (error) {
+                output.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Lab B: Agent simulation
+        function runAgentSimulation() {
+            const goal = document.getElementById('agentGoal').value.trim();
+            if (!goal) {
+                document.getElementById('agentOutput').innerHTML = '<div class="error">❌ Please enter a goal</div>';
+                return;
+            }
+
+            // Simulate agent execution
+            const steps = [];
+            let current = 0;
+            let done = false;
+
+            const addStep = (text, type = 'info') => {
+                steps.push({ text, type });
+            };
+
+            addStep(`🎯 Goal: ${goal}`, 'goal');
+            addStep(`Agent is thinking...`);
+
+            // Simplified simulation for (5 + 3) * 2
+            if (goal.toLowerCase().includes('5') && goal.toLowerCase().includes('3') && goal.toLowerCase().includes('2')) {
+                addStep(`Step 1: Agent decides to add 5 + 3 first`, 'step');
+                addStep(`🔧 Calling tool: add(a=5, b=3)`, 'tool');
+                addStep(`✓ Result: 8`, 'result');
+
+                addStep(`Step 2: Agent now multiplies result by 2`, 'step');
+                addStep(`🔧 Calling tool: multiply(a=8, b=2)`, 'tool');
+                addStep(`✓ Result: 16`, 'result');
+
+                addStep(`✅ Agent has reached goal: ${goal} = 16`, 'success');
+            } else {
+                addStep(`I can compute with add() and multiply() tools.`, 'info');
+                addStep(`Try: "Calculate (5 + 3) * 2" or "(10 * 4) + 8"`, 'info');
+            }
+
+            // Render steps
+            let html = '<div style="margin-top: 20px;">';
+            steps.forEach((step, idx) => {
+                const classes = {
+                    'goal': 'style="color: #667eea; font-weight: bold; background: #f0f7ff; padding: 10px; border-radius: 4px; margin: 5px 0;"',
+                    'step': 'style="color: #764ba2; font-weight: bold; margin: 10px 0 5px 0;"',
+                    'tool': 'style="color: #f59e0b; background: #fffbf0; padding: 8px; border-radius: 4px; margin: 5px 0; font-family: monospace;"',
+                    'result': 'style="color: #10b981; font-weight: bold; background: #ecfdf5; padding: 8px; border-radius: 4px; margin: 5px 0;"',
+                    'success': 'style="color: #10b981; font-weight: bold; background: #ecfdf5; padding: 10px; border-radius: 4px; margin: 10px 0;"',
+                    'info': 'style="color: #666; margin: 5px 0;"'
+                };
+                html += `<div ${classes[step.type] || ''}>${step.text}</div>`;
+            });
+            html += '</div>';
+
+            document.getElementById('agentOutput').innerHTML = html;
+        }
+
+        // Tab switching
+        function switchTab(event, tabName) {
+            // Hide all tabs
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(c => c.classList.remove('active'));
+
+            // Deactivate all buttons
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(b => b.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>
