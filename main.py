@@ -10,7 +10,6 @@ from database import Expense, get_db, init_db
 
 app = FastAPI(title="Expense Tracker")
 
-
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
